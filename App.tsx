@@ -22,3 +22,5 @@ export default function App() {
     </GestureHandlerRootView>
   );
 }
+
+// Verificação de integração com o repositório GitLab
