@@ -1,31 +1,38 @@
-import { AppScreenProps } from '../../navigation/types';
-import { useData } from '../../context/DataContext';
-import { useCurrentUser } from '../../hooks/useCurrentUser';
-import { findField, findParcel } from '../../services/fieldQueries';
-import { isOpen, tasksOfParcel } from '../../services/taskQueries';
+import { useContext, useLayoutEffect } from 'react';
+import { ScreenProps } from '../../types';
+import { DataContext } from '../../context/DataContext';
+import { AuthContext } from '../../context/AuthContext';
+import { findField, findParcel, isOpen, tasksOfParcel } from '../../data/queries';
 import { formatDecimal } from '../../utils/format';
-import { PlantationCard, TaskRow } from '../../components/domain';
-import { Badge, Button, Card, EmptyState, InfoRow, Screen, ScreenHeader, SectionLabel } from '../../components/ui';
+import Screen from '../../components/Screen';
+import PlantationCard from '../../components/PlantationCard';
+import Card from '../../components/Card';
+import InfoRow from '../../components/InfoRow';
+import SectionLabel from '../../components/SectionLabel';
+import TaskRow from '../../components/TaskRow';
+import Button from '../../components/Button';
+import Badge from '../../components/Badge';
+import EmptyState from '../../components/EmptyState';
 
-export function ScannedParcelScreen({ navigation, route }: AppScreenProps<'ScannedParcel'>) {
-  const { state } = useData();
-  const user = useCurrentUser();
-  const parcel = findParcel(state, route.params.parcelId);
+export default function ScannedParcelScreen({ navigation, route }: ScreenProps) {
+  const { data } = useContext(DataContext);
+  const { user } = useContext(AuthContext);
+  const parcel = findParcel(data, route.params.parcelId);
+
+  useLayoutEffect(() => {
+    if (parcel) {
+      navigation.setOptions({
+        title: `${findField(data, parcel.fieldId)?.name} · ${parcel.code}`,
+        headerRight: () => <Badge label="QR lido agora" />,
+      });
+    }
+  }, [navigation, data, parcel]);
+
   if (!parcel) return <EmptyState message="Parcela não encontrada." />;
-  const tasks = tasksOfParcel(state, parcel.id).filter((task) => task.operatorId === user.id);
+  const tasks = tasksOfParcel(data, parcel.id).filter((task) => task.operatorId === user.id);
 
   return (
-    <Screen
-      header={
-        <ScreenHeader
-          overline={findField(state, parcel.fieldId)?.name}
-          title={`Parcela ${parcel.code}`}
-          onBack={navigation.goBack}
-          right={<Badge label="QR lido agora" />}
-        />
-      }
-      footer={<Button label="Registar observação" variant="secondary" onPress={() => navigation.navigate('Observation', { parcelId: parcel.id })} />}
-    >
+    <Screen footer={<Button label="Registar observação" variant="secondary" onPress={() => navigation.navigate('Observation', { parcelId: parcel.id })} />}>
       <PlantationCard parcel={parcel} />
       <Card>
         <InfoRow label="Humidade do solo" value={`${parcel.sensors.humidity} %`} />
@@ -37,7 +44,7 @@ export function ScannedParcelScreen({ navigation, route }: AppScreenProps<'Scann
           key={task.id}
           task={task}
           showOperator={false}
-          trailing={isOpen(task) ? <Button label="Concluir" onPress={() => navigation.navigate('CompleteTask', { taskId: task.id })} compact /> : undefined}
+          trailing={isOpen(task) ? <Button label="Concluir" compact onPress={() => navigation.navigate('CompleteTask', { taskId: task.id })} /> : undefined}
         />
       ))}
       {tasks.length === 0 && <EmptyState message="Sem tarefas atribuídas nesta parcela." />}

@@ -15,3 +15,6 @@ export const plural = (count: number, singular: string, pluralForm: string) => `
 export const firstName = (name: string) => name.split(' ')[0];
 
 export const createId = (prefix: string) => `${prefix}_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+
+export const formatCoordinates = (latitude: number, longitude: number) =>
+  `${formatDecimal(Math.abs(latitude), 3)}° ${latitude >= 0 ? 'N' : 'S'} · ${formatDecimal(Math.abs(longitude), 3)}° ${longitude >= 0 ? 'E' : 'O'}`;

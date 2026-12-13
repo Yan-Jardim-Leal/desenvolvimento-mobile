@@ -1,43 +1,48 @@
+import { useContext, useLayoutEffect } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { useData } from '../../context/DataContext';
-import { useAppNavigation } from '../../navigation/types';
-import { useCurrentUser } from '../../hooks/useCurrentUser';
-import { countByStatus, tasksOfOperator } from '../../services/taskQueries';
+import { ScreenProps, Task } from '../../types';
+import { DataContext } from '../../context/DataContext';
+import { AuthContext } from '../../context/AuthContext';
+import { isOpen, tasksOfOperator } from '../../data/queries';
+import { diffInDays } from '../../utils/dates';
 import { firstName } from '../../utils/format';
-import { ScanBanner, TaskSectionList } from '../../components/domain';
-import { KpiRow, Screen, ScreenHeader } from '../../components/ui';
-import { Task } from '../../types/models';
-import { spacing } from '../../theme';
+import ScanBanner from '../../components/ScanBanner';
+import KpiRow from '../../components/KpiRow';
+import TaskSectionList from '../../components/TaskSectionList';
+import { spacing } from '../../theme/colors';
 
-export function MyTasksScreen() {
-  const navigation = useAppNavigation();
-  const { state } = useData();
-  const user = useCurrentUser();
-  const tasks = tasksOfOperator(state, user.id);
-  const counts = countByStatus(tasks);
+export default function MyTasksScreen({ navigation }: ScreenProps) {
+  const { data } = useContext(DataContext);
+  const { user } = useContext(AuthContext);
+  const tasks = tasksOfOperator(data, user.id);
+  const pending = tasks.filter((task) => task.status === 'pending').length;
+  const inProgress = tasks.filter((task) => task.status === 'in_progress').length;
+  const doneToday = tasks.filter((task) => task.completedAt && diffInDays(task.completedAt) === 0).length;
 
-  const openTask = (task: Task) => task.parcelId && navigation.navigate('ScannedParcel', { parcelId: task.parcelId });
+  useLayoutEffect(() => {
+    navigation.setOptions({ headerTitle: `Olá, ${firstName(user.name)}` });
+  }, [navigation, user.name]);
+
+  function openTask(task: Task) {
+    if (task.parcelId) navigation.navigate('ScannedParcel', { parcelId: task.parcelId });
+  }
 
   const header = (
     <View style={styles.header}>
-      <ScanBanner onPress={() => navigation.navigate('Tabs', { screen: 'ScanQr' })} />
+      <ScanBanner onPress={() => navigation.navigate('ScanQr')} />
       <KpiRow
         items={[
-          { value: String(counts.pending), label: 'Pendentes' },
-          { value: String(counts.inProgress), label: 'Em curso' },
-          { value: String(counts.doneToday), label: 'Concluídas hoje' },
+          { value: String(pending), label: 'Pendentes' },
+          { value: String(inProgress), label: 'Em curso' },
+          { value: String(doneToday), label: 'Concluídas hoje' },
         ]}
       />
     </View>
   );
 
-  return (
-    <Screen scroll={false} header={<ScreenHeader overline={`Olá, ${firstName(user.name)}`} title="As minhas tarefas" />}>
-      <TaskSectionList tasks={tasks.filter((task) => task.status !== 'done')} header={header} showOperator={false} onPressTask={openTask} />
-    </Screen>
-  );
+  return <TaskSectionList tasks={tasks.filter(isOpen)} header={header} showOperator={false} onPressTask={openTask} />;
 }
 
 const styles = StyleSheet.create({
-  header: { gap: spacing.md, marginBottom: spacing.sm },
+  header: { gap: spacing.md },
 });

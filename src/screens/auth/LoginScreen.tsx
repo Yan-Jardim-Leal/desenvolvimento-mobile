@@ -1,55 +1,50 @@
-import { useState } from 'react';
+import { useContext, useEffect, useState } from 'react';
 import { Alert, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { AuthScreenProps } from '../../navigation/types';
-import { useAuth } from '../../context/AuthContext';
-import { useData } from '../../context/DataContext';
-import { useForm } from '../../hooks/useForm';
-import { authenticate } from '../../services/auth';
-import { roleLabel } from '../../services/presentation';
-import { demoCredentials } from '../../data/mocks';
-import { BrandHero } from '../../components/domain';
-import { Button, ErrorText, TextField } from '../../components/ui';
-import { colors, fontSize, spacing } from '../../theme';
+import { ScreenProps } from '../../types';
+import { AuthContext } from '../../context/AuthContext';
+import { demoCredentials } from '../../data/initialData';
+import { roleLabels } from '../../utils/labels';
+import BrandHero from '../../components/BrandHero';
+import TextField from '../../components/TextField';
+import Button from '../../components/Button';
+import ErrorText from '../../components/ErrorText';
+import { colors, fontSize, spacing } from '../../theme/colors';
 
-export function LoginScreen({ navigation, route }: AuthScreenProps<'Login'>) {
-  const { role } = route.params;
-  const { state } = useData();
-  const { signIn } = useAuth();
-  const { values, setField } = useForm(demoCredentials[role]);
+export default function LoginScreen({ navigation, route }: ScreenProps) {
+  const role: 'admin' | 'farmer' | 'operator' = route.params.role;
+  const { login } = useContext(AuthContext);
+  const [email, setEmail] = useState(demoCredentials[role].email);
+  const [password, setPassword] = useState(demoCredentials[role].password);
+  const [companyCode, setCompanyCode] = useState(demoCredentials[role].companyCode);
   const [error, setError] = useState('');
 
-  const handleLogin = () => {
-    const result = authenticate(state, { ...values, role });
-    if ('error' in result) return setError(result.error);
-    signIn(result.user.id);
-  };
+  useEffect(() => {
+    setError('');
+  }, [email, password, companyCode]);
 
   return (
-    <SafeAreaView style={styles.container} edges={['bottom']}>
-      <ScrollView keyboardShouldPersistTaps="handled">
-        <BrandHero onBack={navigation.goBack} subtitle="Campos, parcelas e plantações da sua empresa num só lugar." />
-        <View style={styles.content}>
-          <Text style={styles.title}>Entrar · {roleLabel[role]}</Text>
-          <TextField label="Email" value={values.email} onChangeText={setField('email')} autoCapitalize="none" keyboardType="email-address" />
-          {role === 'operator' && (
-            <TextField label="Código da empresa" value={values.companyCode} onChangeText={setField('companyCode')} placeholder="XXXX" autoCapitalize="none" />
-          )}
-          <TextField label="Palavra-passe" value={values.password} onChangeText={setField('password')} secureTextEntry />
-          <Button
-            label="Esqueceu-se da palavra-passe?"
-            variant="link"
-            style={styles.forgot}
-            onPress={() => Alert.alert('Recuperar acesso', 'Contacte o gestor da sua empresa.')}
-          />
-          <ErrorText message={error} />
-          <Button label="Entrar" onPress={handleLogin} />
-          {role === 'farmer' && (
-            <Button label="Ainda não tem empresa? Registar empresa" variant="link" onPress={() => navigation.navigate('RegisterUser')} />
-          )}
-        </View>
-      </ScrollView>
-    </SafeAreaView>
+    <ScrollView style={styles.container} keyboardShouldPersistTaps="handled">
+      <BrandHero onBack={navigation.goBack} subtitle="Campos, parcelas e plantações da sua empresa num só lugar." />
+      <View style={styles.content}>
+        <Text style={styles.title}>Entrar · {roleLabels[role]}</Text>
+        <TextField label="Email" value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" />
+        {role === 'operator' && (
+          <TextField label="Código da empresa" value={companyCode} onChangeText={setCompanyCode} placeholder="XXXX" autoCapitalize="none" />
+        )}
+        <TextField label="Palavra-passe" value={password} onChangeText={setPassword} secureTextEntry />
+        <Button
+          label="Esqueceu-se da palavra-passe?"
+          variant="link"
+          style={styles.forgot}
+          onPress={() => Alert.alert('Recuperar acesso', 'Contacte o gestor da sua empresa.')}
+        />
+        <ErrorText message={error} />
+        <Button label="Entrar" onPress={() => setError(login({ email, password, role, companyCode }))} />
+        {role === 'farmer' && (
+          <Button label="Ainda não tem empresa? Registar empresa" variant="link" onPress={() => navigation.navigate('RegisterUser')} />
+        )}
+      </View>
+    </ScrollView>
   );
 }
 

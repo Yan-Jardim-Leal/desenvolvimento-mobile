@@ -1,23 +1,24 @@
-import { useAuth } from '../../context/AuthContext';
-import { useData } from '../../context/DataContext';
-import { useAppNavigation } from '../../navigation/types';
-import { useCurrentUser } from '../../hooks/useCurrentUser';
-import { findCompany } from '../../services/companyQueries';
-import { usersOfCompany } from '../../services/userQueries';
-import { formatMonthYear } from '../../utils/date';
-import { ProfileHeader } from '../../components/domain';
-import { Button, Card, InfoRow, Screen, ScreenHeader, SectionLabel } from '../../components/ui';
+import { useContext } from 'react';
+import { ScreenProps } from '../../types';
+import { DataContext } from '../../context/DataContext';
+import { AuthContext } from '../../context/AuthContext';
+import { findCompany, usersOfCompany } from '../../data/queries';
+import { formatMonthYear } from '../../utils/dates';
+import Screen from '../../components/Screen';
+import ProfileCard from '../../components/ProfileCard';
+import SectionLabel from '../../components/SectionLabel';
+import Card from '../../components/Card';
+import InfoRow from '../../components/InfoRow';
+import Button from '../../components/Button';
 
-export function ProfileScreen() {
-  const navigation = useAppNavigation();
-  const { state } = useData();
-  const { signOut } = useAuth();
-  const user = useCurrentUser();
-  const company = findCompany(state, user.companyId);
+export default function ProfileScreen({ navigation }: ScreenProps) {
+  const { data } = useContext(DataContext);
+  const { user, logout } = useContext(AuthContext);
+  const company = findCompany(data, user.companyId);
 
   return (
-    <Screen header={<ScreenHeader title="Perfil" />}>
-      <ProfileHeader user={user} />
+    <Screen>
+      <ProfileCard user={user} />
       <SectionLabel title="Dados pessoais" />
       <Card>
         <InfoRow label="Telemóvel" value={user.phone || '—'} />
@@ -30,13 +31,13 @@ export function ProfileScreen() {
             <InfoRow label="Nome" value={company.name} />
             <InfoRow label="NIF" value={company.nif} />
             <InfoRow label="Morada" value={company.address} />
-            <InfoRow label="Operadores" value={String(usersOfCompany(state, company.id, 'operator').length)} />
+            <InfoRow label="Operadores" value={String(usersOfCompany(data, company.id, 'operator').length)} />
             <InfoRow label="Código da empresa" value={company.code} />
           </Card>
         </>
       )}
       <Button label="Editar dados" variant="secondary" onPress={() => navigation.navigate('EditProfile')} />
-      <Button label="Terminar sessão" variant="danger" icon="logout" onPress={signOut} />
+      <Button label="Terminar sessão" variant="danger" icon="logout" onPress={logout} />
     </Screen>
   );
 }

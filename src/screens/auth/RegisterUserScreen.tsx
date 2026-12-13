@@ -1,33 +1,34 @@
 import { useState } from 'react';
-import { AuthScreenProps } from '../../navigation/types';
-import { useForm } from '../../hooks/useForm';
-import { hasEmpty, isEmail } from '../../utils/validation';
-import { Button, ErrorText, Screen, ScreenHeader, SectionLabel, TextField } from '../../components/ui';
+import { ScreenProps } from '../../types';
+import Screen from '../../components/Screen';
+import SectionLabel from '../../components/SectionLabel';
+import TextField from '../../components/TextField';
+import Button from '../../components/Button';
+import ErrorText from '../../components/ErrorText';
 
-export function RegisterUserScreen({ navigation }: AuthScreenProps<'RegisterUser'>) {
-  const { values, setField } = useForm({ firstName: '', lastName: '', email: '', password: '', confirmation: '' });
+export default function RegisterUserScreen({ navigation }: ScreenProps) {
+  const [firstName, setFirstName] = useState('');
+  const [lastName, setLastName] = useState('');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [confirmation, setConfirmation] = useState('');
   const [error, setError] = useState('');
 
-  const handleNext = () => {
-    if (hasEmpty(...Object.values(values))) return setError('Preencha todos os campos.');
-    if (!isEmail(values.email)) return setError('Email inválido.');
-    if (values.password !== values.confirmation) return setError('As palavras-passe não coincidem.');
-    navigation.navigate('RegisterCompany', {
-      account: { name: `${values.firstName.trim()} ${values.lastName.trim()}`, email: values.email.trim(), password: values.password },
-    });
-  };
+  function handleNext() {
+    if (!firstName || !lastName || !email || !password) return setError('Preencha todos os campos.');
+    if (!email.includes('@')) return setError('Email inválido.');
+    if (password !== confirmation) return setError('As palavras-passe não coincidem.');
+    navigation.navigate('RegisterCompany', { account: { name: `${firstName.trim()} ${lastName.trim()}`, email: email.trim(), password } });
+  }
 
   return (
-    <Screen
-      header={<ScreenHeader overline="Registo do agricultor" title="Registando utilizador" onBack={navigation.goBack} />}
-      footer={<Button label="Prosseguir" onPress={handleNext} />}
-    >
+    <Screen footer={<Button label="Prosseguir" onPress={handleNext} />}>
       <SectionLabel title="Dados pessoais" />
-      <TextField label="Nome" value={values.firstName} onChangeText={setField('firstName')} placeholder="Ana" />
-      <TextField label="Apelido" value={values.lastName} onChangeText={setField('lastName')} placeholder="Martins" />
-      <TextField label="Email" value={values.email} onChangeText={setField('email')} autoCapitalize="none" keyboardType="email-address" placeholder="nome@empresa.pt" />
-      <TextField label="Palavra-passe" value={values.password} onChangeText={setField('password')} secureTextEntry />
-      <TextField label="Confirmar palavra-passe" value={values.confirmation} onChangeText={setField('confirmation')} secureTextEntry />
+      <TextField label="Nome" value={firstName} onChangeText={setFirstName} placeholder="Ana" />
+      <TextField label="Apelido" value={lastName} onChangeText={setLastName} placeholder="Martins" />
+      <TextField label="Email" value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" placeholder="nome@empresa.pt" />
+      <TextField label="Palavra-passe" value={password} onChangeText={setPassword} secureTextEntry />
+      <TextField label="Confirmar palavra-passe" value={confirmation} onChangeText={setConfirmation} secureTextEntry />
       <ErrorText message={error} />
     </Screen>
   );

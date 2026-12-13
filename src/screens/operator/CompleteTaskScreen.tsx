@@ -1,48 +1,48 @@
-import { useState } from 'react';
-import { AppScreenProps } from '../../navigation/types';
-import { useData } from '../../context/DataContext';
-import { useCurrentUser } from '../../hooks/useCurrentUser';
-import { activePlantation, findParcel } from '../../services/fieldQueries';
-import { findTask } from '../../services/taskQueries';
-import { HarvestState, SoilState } from '../../types/models';
-import { PlantStatusOption } from '../../types/forms';
-import { Button, ChipGroup, EmptyState, Screen, ScreenHeader, SectionLabel, TextField } from '../../components/ui';
+import { useContext, useLayoutEffect, useState } from 'react';
+import { ScreenProps } from '../../types';
+import { DataContext } from '../../context/DataContext';
+import { AuthContext } from '../../context/AuthContext';
+import { activePlantation, findParcel, findTask } from '../../data/queries';
+import Screen from '../../components/Screen';
+import SectionLabel from '../../components/SectionLabel';
+import ChipGroup from '../../components/ChipGroup';
+import TextField from '../../components/TextField';
+import Button from '../../components/Button';
+import EmptyState from '../../components/EmptyState';
 
-const SOIL_STATES: readonly SoilState[] = ['Seco', 'Húmido', 'Encharcado'];
-const HARVEST_STATES: readonly HarvestState[] = ['Ainda não', 'Parcial', 'Colhida'];
-const PLANT_STATES: readonly PlantStatusOption[] = ['Semeada', 'Crescimento', 'Floração', 'Pronta', 'Pousio'];
-
-export function CompleteTaskScreen({ navigation, route }: AppScreenProps<'CompleteTask'>) {
-  const { state, actions } = useData();
-  const user = useCurrentUser();
-  const task = findTask(state, route.params.taskId);
-  const parcel = findParcel(state, task?.parcelId ?? null);
-  const plantation = parcel ? activePlantation(state, parcel.id) : undefined;
-  const [soil, setSoil] = useState<SoilState>('Húmido');
-  const [harvest, setHarvest] = useState<HarvestState>('Ainda não');
-  const [plantStatus, setPlantStatus] = useState<PlantStatusOption>(plantation?.status ?? 'Pousio');
+export default function CompleteTaskScreen({ navigation, route }: ScreenProps) {
+  const { data, completeTask } = useContext(DataContext);
+  const { user } = useContext(AuthContext);
+  const task = findTask(data, route.params.taskId);
+  const parcel = findParcel(data, task?.parcelId ?? null);
+  const plantation = parcel ? activePlantation(data, parcel.id) : undefined;
+  const [soil, setSoil] = useState('Húmido');
+  const [harvest, setHarvest] = useState('Ainda não');
+  const [plantStatus, setPlantStatus] = useState(plantation?.status ?? 'Pousio');
   const [harvestAt, setHarvestAt] = useState(plantation?.harvestAt ?? '');
   const [observation, setObservation] = useState('');
+
+  useLayoutEffect(() => {
+    if (task) navigation.setOptions({ title: `Concluir · ${task.type}${parcel ? ` · ${parcel.code}` : ''}` });
+  }, [navigation, task, parcel]);
+
   if (!task) return <EmptyState message="Tarefa não encontrada." />;
 
-  const handleValidate = () => {
-    actions.completeTask(task.id, { soil, harvest, plantStatus, harvestAt, observation }, user);
+  function handleValidate() {
+    completeTask(route.params.taskId, { harvest, plantStatus, harvestAt, observation: `[Solo: ${soil}] ${observation}`.trim() }, user);
     navigation.goBack();
-  };
+  }
 
   return (
-    <Screen
-      header={<ScreenHeader overline={`${task.type} · Parcela ${parcel?.code ?? ''}`} title="Concluir tarefa" onBack={navigation.goBack} />}
-      footer={<Button label="Validar conclusão" onPress={handleValidate} />}
-    >
+    <Screen footer={<Button label="Validar conclusão" onPress={handleValidate} />}>
       <SectionLabel title="Estado do solo" />
-      <ChipGroup options={SOIL_STATES} value={soil} onChange={setSoil} />
+      <ChipGroup options={['Seco', 'Húmido', 'Encharcado']} value={soil} onChange={setSoil} />
       {plantation && (
         <>
           <SectionLabel title="Colheita" />
-          <ChipGroup options={HARVEST_STATES} value={harvest} onChange={setHarvest} />
+          <ChipGroup options={['Ainda não', 'Parcial', 'Colhida']} value={harvest} onChange={setHarvest} />
           <SectionLabel title="Estado da planta" />
-          <ChipGroup options={PLANT_STATES} value={plantStatus} onChange={setPlantStatus} />
+          <ChipGroup options={['Semeada', 'Crescimento', 'Floração', 'Pronta', 'Pousio']} value={plantStatus} onChange={setPlantStatus} />
           <TextField label="Data de colheita prevista" value={harvestAt} onChangeText={setHarvestAt} placeholder="AAAA-MM-DD" />
         </>
       )}

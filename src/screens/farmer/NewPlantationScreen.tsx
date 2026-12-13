@@ -1,56 +1,71 @@
-import { useState } from 'react';
-import { AppScreenProps } from '../../navigation/types';
-import { useData } from '../../context/DataContext';
-import { useCurrentUser } from '../../hooks/useCurrentUser';
-import { cropTypesOfCompany, findParcel } from '../../services/fieldQueries';
-import { addDays, isValidIsoDate, today } from '../../utils/date';
-import { Button, ChipGroup, EmptyState, ErrorText, FormRow, Notice, Screen, ScreenHeader, SectionLabel, TextField } from '../../components/ui';
+import { useContext, useEffect, useLayoutEffect, useState } from 'react';
+import { StyleSheet, View } from 'react-native';
+import { ScreenProps } from '../../types';
+import { DataContext } from '../../context/DataContext';
+import { AuthContext } from '../../context/AuthContext';
+import { cropTypesOfCompany, findParcel } from '../../data/queries';
+import { addDays, isValidIsoDate, today } from '../../utils/dates';
+import Screen from '../../components/Screen';
+import SectionLabel from '../../components/SectionLabel';
+import ChipGroup from '../../components/ChipGroup';
+import TextField from '../../components/TextField';
+import Notice from '../../components/Notice';
+import Button from '../../components/Button';
+import ErrorText from '../../components/ErrorText';
+import EmptyState from '../../components/EmptyState';
+import { spacing } from '../../theme/colors';
 
-export function NewPlantationScreen({ navigation, route }: AppScreenProps<'NewPlantation'>) {
-  const { state, actions } = useData();
-  const user = useCurrentUser();
-  const cropTypes = cropTypesOfCompany(state, user.companyId);
+export default function NewPlantationScreen({ navigation, route }: ScreenProps) {
+  const { data, addPlantation } = useContext(DataContext);
+  const { user } = useContext(AuthContext);
+  const cropTypes = cropTypesOfCompany(data, user.companyId);
+  const parcel = findParcel(data, route.params.parcelId);
   const [cropTypeId, setCropTypeId] = useState(cropTypes[0]?.id ?? '');
   const [plantedAt, setPlantedAt] = useState(today());
-  const [harvestAt, setHarvestAt] = useState(addDays(today(), cropTypes[0]?.cycleDays ?? 90));
+  const [harvestAt, setHarvestAt] = useState('');
   const [notes, setNotes] = useState('');
   const [error, setError] = useState('');
-  const parcel = findParcel(state, route.params.parcelId);
+
+  useLayoutEffect(() => {
+    if (parcel) navigation.setOptions({ title: `Nova plantação · ${parcel.code}` });
+  }, [navigation, parcel]);
+
+  useEffect(() => {
+    const cycleDays = cropTypes.find((cropType) => cropType.id === cropTypeId)?.cycleDays;
+    if (cycleDays && isValidIsoDate(plantedAt)) setHarvestAt(addDays(plantedAt, cycleDays));
+  }, [cropTypeId, plantedAt]);
+
   if (!parcel) return <EmptyState message="Parcela não encontrada." />;
 
-  const handleCropChange = (id: string) => {
-    setCropTypeId(id);
-    const cycle = cropTypes.find((cropType) => cropType.id === id)?.cycleDays ?? 90;
-    if (isValidIsoDate(plantedAt)) setHarvestAt(addDays(plantedAt, cycle));
-  };
-
-  const handleCreate = () => {
+  function handleCreate() {
     if (!cropTypeId) return setError('Registe primeiro um tipo de cultivo.');
     if (!isValidIsoDate(plantedAt) || !isValidIsoDate(harvestAt)) return setError('Datas inválidas (use AAAA-MM-DD).');
-    actions.addPlantation({ parcelId: parcel.id, cropTypeId, plantedAt, harvestAt, notes });
+    addPlantation(route.params.parcelId, cropTypeId, plantedAt, harvestAt, notes);
     navigation.goBack();
-  };
+  }
 
   return (
-    <Screen
-      header={<ScreenHeader overline={`Parcela ${parcel.code} · em pousio`} title="Nova plantação" onBack={navigation.goBack} />}
-      footer={<Button label="Criar plantação" onPress={handleCreate} />}
-    >
+    <Screen footer={<Button label="Criar plantação" onPress={handleCreate} />}>
       <SectionLabel title="Tipo de cultivo" />
       <ChipGroup
         options={cropTypes.map((cropType) => cropType.id)}
         value={cropTypeId}
-        onChange={handleCropChange}
+        onChange={setCropTypeId}
         labels={Object.fromEntries(cropTypes.map((cropType) => [cropType.id, cropType.name]))}
       />
       <Button label="+ Novo tipo" variant="link" onPress={() => navigation.navigate('CropTypes')} />
-      <FormRow>
-        <TextField label="Data de plantação" value={plantedAt} onChangeText={setPlantedAt} placeholder="AAAA-MM-DD" />
-        <TextField label="Colheita prevista" value={harvestAt} onChangeText={setHarvestAt} placeholder="AAAA-MM-DD" />
-      </FormRow>
+      <View style={styles.row}>
+        <TextField label="Data de plantação" value={plantedAt} onChangeText={setPlantedAt} placeholder="AAAA-MM-DD" style={styles.cell} />
+        <TextField label="Colheita prevista" value={harvestAt} onChangeText={setHarvestAt} placeholder="AAAA-MM-DD" style={styles.cell} />
+      </View>
       <TextField label="Notas" value={notes} onChangeText={setNotes} multiline placeholder="Variedade, densidade de plantação, origem das sementes…" />
       <Notice message="Cada parcela só pode ter uma plantação de cada vez." />
       <ErrorText message={error} />
     </Screen>
   );
 }
+
+const styles = StyleSheet.create({
+  row: { flexDirection: 'row', gap: spacing.md },
+  cell: { flex: 1 },
+});

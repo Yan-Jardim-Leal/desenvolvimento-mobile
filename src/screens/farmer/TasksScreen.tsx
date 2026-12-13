@@ -1,38 +1,41 @@
-import { useState } from 'react';
-import { useData } from '../../context/DataContext';
-import { useAppNavigation } from '../../navigation/types';
-import { useCurrentUser } from '../../hooks/useCurrentUser';
-import { findCompany } from '../../services/companyQueries';
-import { filterTasks, TaskFilter, tasksOfCompany } from '../../services/taskQueries';
-import { TaskSectionList } from '../../components/domain';
-import { ChipGroup, IconButton, Screen, ScreenHeader } from '../../components/ui';
-import { Task } from '../../types/models';
+import { useContext, useLayoutEffect, useState } from 'react';
+import { ScreenProps, Task } from '../../types';
+import { DataContext } from '../../context/DataContext';
+import { AuthContext } from '../../context/AuthContext';
+import { isOpen, tasksOfCompany } from '../../data/queries';
+import ChipGroup from '../../components/ChipGroup';
+import TaskSectionList from '../../components/TaskSectionList';
+import IconButton from '../../components/IconButton';
 
-const FILTER_LABELS: Record<TaskFilter, string> = { all: 'Todas', pending: 'Pendentes', done: 'Concluídas' };
+export default function TasksScreen({ navigation }: ScreenProps) {
+  const { data } = useContext(DataContext);
+  const { user } = useContext(AuthContext);
+  const [filter, setFilter] = useState('all');
+  const tasks = tasksOfCompany(data, user.companyId).filter(
+    (task) => filter === 'all' || (filter === 'pending' ? isOpen(task) : !isOpen(task)),
+  );
 
-export function TasksScreen() {
-  const navigation = useAppNavigation();
-  const { state } = useData();
-  const user = useCurrentUser();
-  const [filter, setFilter] = useState<TaskFilter>('all');
-  const tasks = filterTasks(tasksOfCompany(state, user.companyId), filter);
+  useLayoutEffect(() => {
+    navigation.setOptions({ headerRight: () => <IconButton icon="plus" filled onPress={() => navigation.navigate('NewTask', {})} /> });
+  }, [navigation]);
 
-  const openTask = (task: Task) =>
-    task.parcelId ? navigation.navigate('Parcel', { parcelId: task.parcelId }) : navigation.navigate('FieldDashboard', { fieldId: task.fieldId });
+  function openTask(task: Task) {
+    if (task.parcelId) navigation.navigate('Parcel', { parcelId: task.parcelId });
+    else navigation.navigate('FieldDashboard', { fieldId: task.fieldId });
+  }
 
   return (
-    <Screen
-      scroll={false}
+    <TaskSectionList
+      tasks={tasks}
+      onPressTask={openTask}
       header={
-        <ScreenHeader
-          overline={findCompany(state, user.companyId)?.name}
-          title="Tarefas"
-          right={<IconButton icon="plus" filled onPress={() => navigation.navigate('NewTask', {})} />}
+        <ChipGroup
+          options={['all', 'pending', 'done']}
+          value={filter}
+          onChange={setFilter}
+          labels={{ all: 'Todas', pending: 'Pendentes', done: 'Concluídas' }}
         />
       }
-    >
-      <ChipGroup options={['all', 'pending', 'done'] as const} value={filter} onChange={setFilter} labels={FILTER_LABELS} />
-      <TaskSectionList tasks={tasks} onPressTask={openTask} />
-    </Screen>
+    />
   );
 }

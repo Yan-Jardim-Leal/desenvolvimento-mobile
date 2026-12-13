@@ -1,39 +1,38 @@
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { AuthScreenProps } from '../../navigation/types';
-import { BrandHero, RoleCard } from '../../components/domain';
-import { Button, Notice } from '../../components/ui';
-import { colors, fontSize, spacing } from '../../theme';
+import { ScreenProps } from '../../types';
+import BrandHero from '../../components/BrandHero';
+import RoleCard from '../../components/RoleCard';
+import Notice from '../../components/Notice';
+import Button from '../../components/Button';
+import { colors, fontSize, spacing } from '../../theme/colors';
 
-export function RoleSelectScreen({ navigation }: AuthScreenProps<'RoleSelect'>) {
+export default function RoleSelectScreen({ navigation }: ScreenProps) {
   return (
-    <SafeAreaView style={styles.container} edges={['bottom']}>
-      <ScrollView>
-        <BrandHero badge="ECOSSISTEMA IPB" subtitle="Gestão de campos, parcelas e equipa" />
-        <View style={styles.content}>
-          <Text style={styles.title}>Entrar como</Text>
-          <Text style={styles.subtitle}>Selecione o seu perfil de acesso para continuar</Text>
-          <RoleCard
-            highlighted
-            icon="account-tie-outline"
-            tag="GESTÃO COMPLETA"
-            title="Agricultor"
-            description="Administre campos, parcelas, culturas e toda a sua equipa."
-            onPress={() => navigation.navigate('Login', { role: 'farmer' })}
-          />
-          <RoleCard
-            icon="account-hard-hat-outline"
-            tag="CAMPO & TAREFAS"
-            title="Operador"
-            description="Consulte tarefas atribuídas, registe atividades e alertas."
-            onPress={() => navigation.navigate('Login', { role: 'operator' })}
-          />
-          <Notice title="Primeiro acesso ao sistema?" message="Os operadores recebem o código pelo gestor." tone="earth" />
-          <Button label="Registar empresa" variant="link" onPress={() => navigation.navigate('RegisterUser')} />
-          <Button label="Acesso administrativo" variant="link" onPress={() => navigation.navigate('Login', { role: 'admin' })} />
-        </View>
-      </ScrollView>
-    </SafeAreaView>
+    <ScrollView style={styles.container}>
+      <BrandHero badge="ECOSSISTEMA IPB" subtitle="Gestão de campos, parcelas e equipa" />
+      <View style={styles.content}>
+        <Text style={styles.title}>Entrar como</Text>
+        <Text style={styles.subtitle}>Selecione o seu perfil de acesso para continuar</Text>
+        <RoleCard
+          highlighted
+          icon="account-tie-outline"
+          tag="GESTÃO COMPLETA"
+          title="Agricultor"
+          description="Administre campos, parcelas, culturas e toda a sua equipa."
+          onPress={() => navigation.navigate('Login', { role: 'farmer' })}
+        />
+        <RoleCard
+          icon="account-hard-hat-outline"
+          tag="CAMPO & TAREFAS"
+          title="Operador"
+          description="Consulte tarefas atribuídas, registe atividades e alertas."
+          onPress={() => navigation.navigate('Login', { role: 'operator' })}
+        />
+        <Notice title="Primeiro acesso ao sistema?" message="Os operadores recebem o código pelo gestor." tone="earth" />
+        <Button label="Registar empresa" variant="link" onPress={() => navigation.navigate('RegisterUser')} />
+        <Button label="Acesso administrativo" variant="link" onPress={() => navigation.navigate('Login', { role: 'admin' })} />
+      </View>
+    </ScrollView>
   );
 }
 

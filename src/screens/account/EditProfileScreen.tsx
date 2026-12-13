@@ -1,30 +1,29 @@
-import { useState } from 'react';
-import { AppScreenProps } from '../../navigation/types';
-import { useData } from '../../context/DataContext';
-import { useCurrentUser } from '../../hooks/useCurrentUser';
-import { useForm } from '../../hooks/useForm';
-import { hasEmpty } from '../../utils/validation';
-import { Button, ErrorText, Screen, ScreenHeader, TextField } from '../../components/ui';
+import { useContext, useState } from 'react';
+import { ScreenProps } from '../../types';
+import { DataContext } from '../../context/DataContext';
+import { AuthContext } from '../../context/AuthContext';
+import Screen from '../../components/Screen';
+import TextField from '../../components/TextField';
+import Button from '../../components/Button';
+import ErrorText from '../../components/ErrorText';
 
-export function EditProfileScreen({ navigation }: AppScreenProps<'EditProfile'>) {
-  const { actions } = useData();
-  const user = useCurrentUser();
-  const { values, setField } = useForm({ name: user.name, phone: user.phone });
+export default function EditProfileScreen({ navigation }: ScreenProps) {
+  const { updateProfile } = useContext(DataContext);
+  const { user } = useContext(AuthContext);
+  const [name, setName] = useState(user.name);
+  const [phone, setPhone] = useState(user.phone);
   const [error, setError] = useState('');
 
-  const handleSave = () => {
-    if (hasEmpty(values.name)) return setError('O nome é obrigatório.');
-    actions.updateProfile(user.id, { name: values.name.trim(), phone: values.phone.trim() });
+  function handleSave() {
+    if (!name.trim()) return setError('O nome é obrigatório.');
+    updateProfile(user.id, name.trim(), phone.trim());
     navigation.goBack();
-  };
+  }
 
   return (
-    <Screen
-      header={<ScreenHeader overline="Perfil" title="Editar dados" onBack={navigation.goBack} />}
-      footer={<Button label="Guardar alterações" onPress={handleSave} />}
-    >
-      <TextField label="Nome" value={values.name} onChangeText={setField('name')} />
-      <TextField label="Telemóvel" value={values.phone} onChangeText={setField('phone')} keyboardType="phone-pad" />
+    <Screen footer={<Button label="Guardar alterações" onPress={handleSave} />}>
+      <TextField label="Nome" value={name} onChangeText={setName} />
+      <TextField label="Telemóvel" value={phone} onChangeText={setPhone} keyboardType="phone-pad" />
       <ErrorText message={error} />
     </Screen>
   );

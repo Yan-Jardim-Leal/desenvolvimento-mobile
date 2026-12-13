@@ -1,21 +1,48 @@
-import { createContext, ReactNode, useContext, useMemo, useState } from 'react';
+import { createContext, ReactNode, useContext, useState } from 'react';
+import { User } from '../types';
+import { findCompany, findUser } from '../data/queries';
+import { DataContext } from './DataContext';
+import { cancelReminders } from '../api/notifications';
+
+interface Credentials {
+  email: string;
+  password: string;
+  role: string;
+  companyCode: string;
+}
 
 interface AuthContextValue {
-  userId: string | null;
-  signIn: (userId: string) => void;
-  signOut: () => void;
+  user: User;
+  loggedIn: boolean;
+  login: (credentials: Credentials) => string;
+  enter: (userId: string) => void;
+  logout: () => void;
 }
 
-const AuthContext = createContext<AuthContextValue | null>(null);
+export const AuthContext = createContext<AuthContextValue>({} as AuthContextValue);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
+  const { data } = useContext(DataContext);
   const [userId, setUserId] = useState<string | null>(null);
-  const value = useMemo(() => ({ userId, signIn: setUserId, signOut: () => setUserId(null) }), [userId]);
-  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
-}
+  const user = findUser(data, userId);
 
-export const useAuth = () => {
-  const context = useContext(AuthContext);
-  if (!context) throw new Error('useAuth deve ser usado dentro de AuthProvider');
-  return context;
-};
+  function login({ email, password, role, companyCode }: Credentials) {
+    const found = data.users.find((candidate) => candidate.email.toLowerCase() === email.trim().toLowerCase());
+    if (!found || found.password !== password) return 'Email ou palavra-passe incorretos.';
+    if (found.role !== role) return 'Este utilizador não tem este perfil de acesso.';
+    if (role === 'operator' && findCompany(data, found.companyId)?.code !== companyCode.trim()) return 'Código da empresa inválido.';
+    setUserId(found.id);
+    return '';
+  }
+
+  function logout() {
+    cancelReminders();
+    setUserId(null);
+  }
+
+  return (
+    <AuthContext.Provider value={{ user: user as User, loggedIn: Boolean(user), login, enter: setUserId, logout }}>
+      {children}
+    </AuthContext.Provider>
+  );
+}

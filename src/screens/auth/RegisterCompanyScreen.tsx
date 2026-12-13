@@ -1,36 +1,45 @@
-import { useState } from 'react';
-import { AuthScreenProps } from '../../navigation/types';
-import { useAuth } from '../../context/AuthContext';
-import { useData } from '../../context/DataContext';
-import { useForm } from '../../hooks/useForm';
-import { hasEmpty } from '../../utils/validation';
-import { Button, ErrorText, FormRow, Screen, ScreenHeader, SectionLabel, TextField } from '../../components/ui';
+import { useContext, useState } from 'react';
+import { StyleSheet, View } from 'react-native';
+import { ScreenProps } from '../../types';
+import { DataContext } from '../../context/DataContext';
+import { AuthContext } from '../../context/AuthContext';
+import Screen from '../../components/Screen';
+import SectionLabel from '../../components/SectionLabel';
+import TextField from '../../components/TextField';
+import Button from '../../components/Button';
+import ErrorText from '../../components/ErrorText';
+import { spacing } from '../../theme/colors';
 
-export function RegisterCompanyScreen({ navigation, route }: AuthScreenProps<'RegisterCompany'>) {
-  const { actions } = useData();
-  const { signIn } = useAuth();
-  const { values, setField } = useForm({ name: '', nif: '', postalCode: '', address: '' });
+export default function RegisterCompanyScreen({ route }: ScreenProps) {
+  const { registerFarmer } = useContext(DataContext);
+  const { enter } = useContext(AuthContext);
+  const [name, setName] = useState('');
+  const [nif, setNif] = useState('');
+  const [postalCode, setPostalCode] = useState('');
+  const [address, setAddress] = useState('');
   const [error, setError] = useState('');
 
-  const handleCreate = () => {
-    if (hasEmpty(...Object.values(values))) return setError('Preencha todos os campos.');
-    const user = actions.registerFarmer(route.params.account, values);
-    signIn(user.id);
-  };
+  function handleCreate() {
+    if (!name || !nif || !postalCode || !address) return setError('Preencha todos os campos.');
+    const user = registerFarmer(route.params.account, { name, nif, postalCode, address });
+    enter(user.id);
+  }
 
   return (
-    <Screen
-      header={<ScreenHeader overline="Registo do agricultor" title="Registando empresa" onBack={navigation.goBack} />}
-      footer={<Button label="Criar conta e empresa" onPress={handleCreate} />}
-    >
+    <Screen footer={<Button label="Criar conta e empresa" onPress={handleCreate} />}>
       <SectionLabel title="Dados fiscais da empresa" />
-      <TextField label="Nome da empresa" value={values.name} onChangeText={setField('name')} placeholder="Quinta do Vale, Lda." />
-      <FormRow>
-        <TextField label="NIF" value={values.nif} onChangeText={setField('nif')} keyboardType="number-pad" placeholder="514 208 337" />
-        <TextField label="Código postal" value={values.postalCode} onChangeText={setField('postalCode')} placeholder="5370-210" />
-      </FormRow>
-      <TextField label="Morada" value={values.address} onChangeText={setField('address')} placeholder="Rua da Ribeira 14, Mirandela" />
+      <TextField label="Nome da empresa" value={name} onChangeText={setName} placeholder="Quinta do Vale, Lda." />
+      <View style={styles.row}>
+        <TextField label="NIF" value={nif} onChangeText={setNif} keyboardType="number-pad" placeholder="514 208 337" style={styles.cell} />
+        <TextField label="Código postal" value={postalCode} onChangeText={setPostalCode} placeholder="5370-210" style={styles.cell} />
+      </View>
+      <TextField label="Morada" value={address} onChangeText={setAddress} placeholder="Rua da Ribeira 14, Mirandela" />
       <ErrorText message={error} />
     </Screen>
   );
 }
+
+const styles = StyleSheet.create({
+  row: { flexDirection: 'row', gap: spacing.md },
+  cell: { flex: 1 },
+});

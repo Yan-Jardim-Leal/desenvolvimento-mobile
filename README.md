@@ -15,17 +15,28 @@ npx expo start
 
 ```
 src/
+  types.ts      interfaces dos dados
+  data/         ficheiro de dados local (initialData) e funções de consulta (queries)
+  api/          chamadas a serviços externos (meteorologia, QR, notificações)
+  context/      DataContext (dados + alterações) e AuthContext (sessão)
   theme/        cores, espaçamentos e tons
-  types/        modelos de domínio e de formulários
-  data/         dados simulados (mocks)
-  store/        reducer, ações e criadores de ações
-  context/      DataContext (estado da app) e AuthContext (sessão)
-  services/     consultas puras sobre o estado, autenticação, estatísticas e apresentação
-  hooks/        hooks reutilizáveis (utilizador atual, permissões, formulários)
-  utils/        datas, formatação e validação
-  components/
-    ui/         componentes genéricos (Button, Card, TextField, ...)
-    domain/     componentes do domínio (TaskRow, SensorGrid, ...)
-  navigation/   navegadores por perfil (auth, admin, agricultor, operador)
+  utils/        datas, formatação, rótulos e estatísticas
+  components/   componentes reutilizáveis (Button, Card, TaskRow, ...)
+  navigation/   Stack e Bottom Tabs de cada perfil (auth, admin, agricultor, operador)
   screens/      ecrãs agrupados por área
 ```
+
+Os dados são carregados do ficheiro local com `useState` + `useEffect` no `DataContext` e partilhados pelos ecrãs com `useContext`.
+
+## APIs externas
+
+| Funcionalidade | Tecnologia | Onde |
+| --- | --- | --- |
+| Mapa dos campos | `react-native-maps` (no web mostra um mapa ilustrativo) | Campos, Dashboard do campo |
+| Abrir localização | `Linking` para o Google Maps | Dashboard do campo |
+| Meteorologia atual | `fetch` à API Open-Meteo | Dashboard do campo, Parcela |
+| Imagem do código QR | `Image` com a API QR Server | Parcela |
+| Leitura do código QR | `expo-camera` | Ler QR (operador) |
+| Lembretes | `expo-notifications` (notificações locais) | Prazos de tarefas (operador), colheitas (agricultor) |
+
+O mapa, a câmara e as notificações só funcionam no telemóvel (Expo Go).
