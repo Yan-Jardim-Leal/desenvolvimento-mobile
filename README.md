@@ -1,6 +1,5 @@
 # FarmIPB
 
-Frontend do FarmIPB com mocks de dados.
 
 ## Executar
 
@@ -11,32 +10,22 @@ npm install
 npx expo start
 ```
 
-## Estrutura
+Pequeno relatório:
 
-```
-src/
-  types.ts      interfaces dos dados
-  data/         ficheiro de dados local (initialData) e funções de consulta (queries)
-  api/          chamadas a serviços externos (meteorologia, QR, notificações)
-  context/      DataContext (dados + alterações) e AuthContext (sessão)
-  theme/        cores, espaçamentos e tons
-  utils/        datas, formatação, rótulos e estatísticas
-  components/   componentes reutilizáveis (Button, Card, TaskRow, ...)
-  navigation/   Stack e Bottom Tabs de cada perfil (auth, admin, agricultor, operador)
-  screens/      ecrãs agrupados por área
-```
+Desde a última conversa com o professor corrigimos e adicionamos os recursos que faltavam anteriormente.
 
-Os dados são carregados do ficheiro local com `useState` + `useEffect` no `DataContext` e partilhados pelos ecrãs com `useContext`.
+== APIS ==
 
-## APIs externas
+api.open-meteo.com -> Para termos os dados meteorológicos
+api.qrserver.com -> Gerar a imagem do QR code
+react-native-maps -> Mapa dos campos e escolha do local ao registar um campo
+Google Maps -> O botão de "abrir pelo google maps"
+expo-camera -> Ler o QR code das parcelas
+expo-notifications -> Lembretes das tarefas e das colheitas
 
-| Funcionalidade | Tecnologia | Onde |
-| --- | --- | --- |
-| Mapa dos campos | `react-native-maps` (no web mostra um mapa ilustrativo) | Campos, Dashboard do campo |
-| Abrir localização | `Linking` para o Google Maps | Dashboard do campo |
-| Meteorologia atual | `fetch` à API Open-Meteo | Dashboard do campo, Parcela |
-| Imagem do código QR | `Image` com a API QR Server | Parcela |
-| Leitura do código QR | `expo-camera` | Ler QR (operador) |
-| Lembretes | `expo-notifications` (notificações locais) | Prazos de tarefas (operador), colheitas (agricultor) |
+== Terceira parte ==
 
-O mapa, a câmara e as notificações só funcionam no telemóvel (Expo Go).
+Adicionamos a pasta data com a estrutura de dados local (initialData) e as funções de consulta (queries).
+Os dados são carregados no DataContext com useState e useEffect e os ecrãs acedem a eles com useContext.
+As ações de um perfil aparecem nos outros, por exemplo uma tarefa criada pelo agricultor aparece ao operador e quando ele a conclui o agricultor recebe um alerta.
+Como ainda não entramos no backend, os dados ficam apenas em memória.
