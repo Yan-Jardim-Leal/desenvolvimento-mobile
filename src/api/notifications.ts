@@ -16,12 +16,6 @@ if (supported) {
 }
 
 async function hasPermission() {
-  if (Platform.OS === 'android') {
-    await Notifications.setNotificationChannelAsync('default', {
-      name: 'Lembretes',
-      importance: Notifications.AndroidImportance.DEFAULT,
-    });
-  }
   const { status } = await Notifications.getPermissionsAsync();
   if (status === 'granted') return true;
   const response = await Notifications.requestPermissionsAsync();
@@ -29,18 +23,23 @@ async function hasPermission() {
 }
 
 export async function scheduleReminders(reminders: Reminder[]) {
-  if (!supported || !(await hasPermission())) return;
-  await Notifications.cancelAllScheduledNotificationsAsync();
-  for (const reminder of reminders) {
-    if (reminder.date.getTime() > Date.now()) {
-      await Notifications.scheduleNotificationAsync({
-        content: { title: reminder.title, body: reminder.body },
-        trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: reminder.date },
-      });
+  if (!supported) return;
+  try {
+    if (!(await hasPermission())) return;
+    await Notifications.cancelAllScheduledNotificationsAsync();
+    for (const reminder of reminders) {
+      if (reminder.date.getTime() > Date.now()) {
+        await Notifications.scheduleNotificationAsync({
+          content: { title: reminder.title, body: reminder.body },
+          trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: reminder.date },
+        });
+      }
     }
+  } catch (error) {
+    console.warn('Não foi possível agendar os lembretes.', error);
   }
 }
 
 export async function cancelReminders() {
-  if (supported) await Notifications.cancelAllScheduledNotificationsAsync();
+  if (supported) await Notifications.cancelAllScheduledNotificationsAsync().catch(() => undefined);
 }
